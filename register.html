@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Accept Invitation — IWL Digital Records</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0a5c3e; --primary-dark: #07422d; --primary-soft: #f0f7f4;
+      --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; --bg: #f9fafb;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+
+    /* Header */
+    .card-header { text-align: center; margin-bottom: 32px; }
+    .logo-block {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--primary); color: #fff;
+      padding: 10px 16px; border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .logo-block i { font-size: 20px; }
+    .logo-block span { font-weight: 700; font-size: 15px; }
+    .card-header h1 { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .card-header p  { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+    /* Invite info strip */
+    .invite-info {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--primary-soft);
+      border: 1px solid #d1fae5;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 28px;
+    }
+    .invite-info i { font-size: 20px; color: var(--primary); flex-shrink: 0; }
+    .invite-info-text { flex: 1; }
+    .invite-info-email { font-size: 13px; font-weight: 600; color: var(--text); }
+    .invite-info-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Form */
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .form-control {
+      width: 100%; padding: 11px 14px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'Inter', sans-serif; font-size: 14px;
+      color: var(--text); background: #fff;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(10,92,62,0.08); }
+    .form-control:disabled { background: #f9fafb; color: var(--muted); }
+    .form-control.readonly { background: #f9fafb; color: var(--muted); cursor: not-allowed; }
+
+    .pw-wrap { position: relative; }
+    .pw-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; }
+    .pw-toggle:hover { color: var(--text); }
+
+    .pw-strength { margin-top: 6px; }
+    .pw-strength-bar { height: 4px; background: #f3f4f6; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+    .pw-strength-fill { height: 100%; width: 0%; border-radius: 4px; transition: all 0.3s; }
+    .pw-strength-text { font-size: 11px; color: var(--muted); }
+
+    .btn-submit {
+      width: 100%; padding: 13px;
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: background 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-submit:hover    { background: var(--primary-dark); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* States */
+    #loadingState, #errorState, #successState { display: none; text-align: center; padding: 20px 0; }
+    #loadingState i { font-size: 36px; color: var(--muted); animation: spin 1s linear infinite; }
+    #errorState  i  { font-size: 40px; color: #dc2626; margin-bottom: 12px; display: block; }
+    #successState i { font-size: 48px; color: var(--primary); margin-bottom: 12px; display: block; }
+    .state-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .state-sub   { font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .btn-back    { display: inline-block; margin-top: 20px; padding: 10px 24px; background: var(--primary); color: #fff; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; padding: 12px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); transform: translateY(150%); transition: transform 0.3s; }
+    #toast.show { transform: translateY(0); }
+    #toast.error   { background: #991b1b; color: #fff; }
+    #toast.success { background: #065f46; color: #fff; }
+
+    @media (max-width: 480px) { .card { padding: 28px 20px; } }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- LOADING STATE -->
+  <div id="loadingState">
+    <i class="bi bi-arrow-repeat"></i>
+    <p style="margin-top:12px;color:var(--muted);font-size:14px;">Verifying your invitation...</p>
+  </div>
+
+  <!-- ERROR STATE -->
+  <div id="errorState">
+    <i class="bi bi-x-circle-fill"></i>
+    <div class="state-title" style="color:#dc2626">Invitation Invalid</div>
+    <div class="state-sub" id="errorMsg">This invitation link has expired or is no longer valid.</div>
+    <a href="/" class="btn-back" style="background:#dc2626">← Back to Login</a>
+  </div>
+
+  <!-- SUCCESS STATE -->
+  <div id="successState">
+    <i class="bi bi-check-circle-fill"></i>
+    <div class="state-title" style="color:var(--primary)">Account Created!</div>
+    <div class="state-sub">Welcome to IWL Digital Records. Redirecting you to the dashboard...</div>
+  </div>
+
+  <!-- REGISTRATION FORM -->
+  <div id="formState">
+    <div class="card-header">
+      <div class="logo-block">
+        <i class="bi bi-shield-check"></i>
+        <span>IWL Digital Records</span>
+      </div>
+      <h1>Accept Your Invitation</h1>
+      <p>Complete your registration to access the IWL Digital Records dashboard.</p>
+    </div>
+
+    <!-- Invite info strip (populated by JS) -->
+    <div class="invite-info">
+      <i class="bi bi-envelope-check"></i>
+      <div class="invite-info-text">
+        <div class="invite-info-email" id="inviteEmail">Loading...</div>
+        <div class="invite-info-sub"  id="inviteSubText">Invited to join IWL Digital Records</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="emailField" class="form-control readonly" readonly/>
+    </div>
+
+    <div class="form-group">
+      <label>Job Title</label>
+      <input type="text" id="jobTitleField" class="form-control readonly" readonly/>
+    </div>
+
+    <div class="form-group">
+      <label>Your Full Name <span style="color:#dc2626">*</span></label>
+      <input type="text" id="nameField" class="form-control" placeholder="Enter your full name" autocomplete="name"/>
+    </div>
+
+    <div class="form-group">
+      <label>Create Password <span style="color:#dc2626">*</span></label>
+      <div class="pw-wrap">
+        <input type="password" id="passwordField" class="form-control" placeholder="Min. 6 characters" oninput="checkStrength()" autocomplete="new-password"/>
+        <button class="pw-toggle" type="button" onclick="togglePw('passwordField', this)">
+          <i class="bi bi-eye" id="eyeIcon1"></i>
+        </button>
+      </div>
+      <div class="pw-strength">
+        <div class="pw-strength-bar"><div class="pw-strength-fill" id="strengthBar"></div></div>
+        <div class="pw-strength-text" id="strengthText"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Confirm Password <span style="color:#dc2626">*</span></label>
+      <div class="pw-wrap">
+        <input type="password" id="confirmField" class="form-control" placeholder="Re-enter your password" autocomplete="new-password"/>
+        <button class="pw-toggle" type="button" onclick="togglePw('confirmField', this)">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="submitRegistration()">
+      <i class="bi bi-shield-check"></i> Create My Account
+    </button>
+
+    <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:16px;">
+      Already have an account? <a href="/" style="color:var(--primary);font-weight:600;">Sign in here</a>
+    </p>
+  </div>
+
+</div>
+
+<div id="toast"><i class="bi bi-info-circle"></i><span id="toastMsg"></span></div>
+
+<script>
+  // ── Get token from URL ─────────────────────────────────────
+  const params = new URLSearchParams(window.location.search);
+  const token  = params.get('token');
+
+  // ── Show states ────────────────────────────────────────────
+  function showState(state) {
+    ['loadingState','errorState','successState','formState'].forEach(id => {
+      document.getElementById(id).style.display = 'none';
+    });
+    document.getElementById(state).style.display = 'block';
+  }
+
+  // ── Verify invite token on load ────────────────────────────
+  async function verifyToken() {
+    if (!token) {
+      showState('errorState');
+      document.getElementById('errorMsg').textContent = 'No invitation token found in this link.';
+      return;
+    }
+
+    showState('loadingState');
+
+    try {
+      const res  = await fetch(`/api/invite/verify/${token}`);
+      const data = await res.json();
+
+      if (!data.success) {
+        showState('errorState');
+        document.getElementById('errorMsg').textContent = data.message;
+        return;
+      }
+
+      // Populate form with invite data
+      document.getElementById('emailField').value    = data.email;
+      document.getElementById('jobTitleField').value = data.jobTitle || 'Staff Member';
+      document.getElementById('inviteEmail').textContent   = data.email;
+      document.getElementById('inviteSubText').textContent =
+        `Invited by ${data.invitedByName} · ${data.jobTitle || 'Staff Member'}`;
+
+      showState('formState');
+
+    } catch (err) {
+      showState('errorState');
+      document.getElementById('errorMsg').textContent = 'Connection error. Please try again.';
+    }
+  }
+
+  // ── Password strength ──────────────────────────────────────
+  function checkStrength() {
+    const pw  = document.getElementById('passwordField').value;
+    const bar = document.getElementById('strengthBar');
+    const txt = document.getElementById('strengthText');
+
+    if (!pw) { bar.style.width = '0'; txt.textContent = ''; return; }
+
+    let score = 0;
+    if (pw.length >= 6)  score++;
+    if (pw.length >= 10) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+    const levels = [
+      { w:'20%',  color:'#dc2626', label:'Very weak' },
+      { w:'40%',  color:'#f97316', label:'Weak' },
+      { w:'60%',  color:'#eab308', label:'Fair' },
+      { w:'80%',  color:'#65a30d', label:'Good' },
+      { w:'100%', color:'#16a34a', label:'Strong' },
+    ];
+    const level = levels[Math.min(score, 4)];
+    bar.style.width       = level.w;
+    bar.style.background  = level.color;
+    txt.textContent       = level.label;
+    txt.style.color       = level.color;
+  }
+
+  // ── Toggle password visibility ─────────────────────────────
+  function togglePw(fieldId, btn) {
+    const field = document.getElementById(fieldId);
+    const icon  = btn.querySelector('i');
+    if (field.type === 'password') {
+      field.type = 'text';
+      icon.className = 'bi bi-eye-slash';
+    } else {
+      field.type = 'password';
+      icon.className = 'bi bi-eye';
+    }
+  }
+
+  // ── Submit registration ────────────────────────────────────
+  async function submitRegistration() {
+    const name     = document.getElementById('nameField').value.trim();
+    const password = document.getElementById('passwordField').value;
+    const confirm  = document.getElementById('confirmField').value;
+
+    if (!name)              return showToast('Please enter your full name', 'error');
+    if (password.length < 6) return showToast('Password must be at least 6 characters', 'error');
+    if (password !== confirm) return showToast('Passwords do not match', 'error');
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat" style="animation:spin 1s linear infinite"></i> Creating account...';
+
+    try {
+      const res  = await fetch('/api/invite/accept', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ token, name, password }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        // Save auth data
+        localStorage.setItem('iwl_token', data.token);
+        localStorage.setItem('iwl_user',  JSON.stringify(data.user));
+
+        showState('successState');
+        setTimeout(() => { window.location.href = '/dashboard'; }, 2000);
+      } else {
+        showToast(data.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-shield-check"></i> Create My Account';
+      }
+    } catch {
+      showToast('Connection error. Please try again.', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-shield-check"></i> Create My Account';
+    }
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.className = `show ${type}`;
+    document.getElementById('toastMsg').textContent = msg;
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  // Start verification immediately
+  verifyToken();
+</script>
+</body>
+</html>

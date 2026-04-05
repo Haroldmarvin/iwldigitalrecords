@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Financial Vault — IWL Digital Records</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0a5c3e; --primary-dark: #07422d; --primary-soft: #f0f7f4;
+      --vault: #1a1a2e; --vault-accent: #c9a227;
+      --sidebar-bg: #111827; --sidebar-w: 260px; --header-h: 64px;
+      --bg: #f9fafb; --card: #ffffff; --text: #1f2937; --muted: #6b7280;
+      --border: #e5e7eb; --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --radius: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: var(--sidebar-w); min-height: 100vh; background: var(--sidebar-bg); position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s; }
+    .sidebar-logo { padding: 24px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .logo-row { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .logo-icon i { color: #fff; font-size: 18px; }
+    .logo-text { line-height: 1.2; }
+    .logo-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .logo-org { font-size: 10px; color: #9ca3af; text-transform: uppercase; font-weight: 500; letter-spacing: 0.05em; }
+    .sidebar-nav { padding: 16px 12px; flex: 1; }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #4b5563; padding: 0 12px; margin-bottom: 8px; margin-top: 16px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; color: #9ca3af; text-decoration: none; font-size: 14px; font-weight: 500; transition: all 0.2s; margin-bottom: 2px; }
+    .nav-item i { font-size: 18px; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; }
+    .nav-item.vault-nav { color: var(--vault-accent) !important; }
+    .nav-item.vault-nav.active, .nav-item.vault-nav:hover { background: rgba(201,162,39,0.15) !important; color: var(--vault-accent) !important; }
+    .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 8px; }
+    .user-avatar { width: 32px; height: 32px; background: #374151; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; color: #fff; }
+    .user-info { flex: 1; overflow: hidden; }
+    .user-name { font-size: 13px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-role { font-size: 11px; color: #6b7280; text-transform: capitalize; }
+    .btn-logout { background: none; border: none; color: #6b7280; cursor: pointer; font-size: 16px; }
+    .btn-logout:hover { color: #f87171; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: var(--header-h); background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 50; }
+    .topbar-left h1 { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    .topbar-left h1 i { color: var(--vault-accent); }
+    .topbar-left p { font-size: 12px; color: var(--muted); }
+    .hamburger { display: none; background: none; border: none; font-size: 22px; cursor: pointer; }
+    .vault-badge { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.3); border-radius: 20px; font-size: 12px; font-weight: 600; color: #92740a; }
+    .page-content { padding: 32px; flex: 1; }
+
+    /* ── PIN OVERLAY ── */
+    #vaultLocked { position: fixed; inset: 0; background: rgba(10,10,20,0.93); display: flex; align-items: center; justify-content: center; z-index: 200; backdrop-filter: blur(6px); }
+    .pin-card { background: #fff; border-radius: 20px; padding: 40px 36px 32px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 32px 80px rgba(0,0,0,0.5); position: relative; }
+    .pin-back-btn { position: absolute; top: 16px; left: 16px; display: flex; align-items: center; gap: 6px; padding: 7px 12px; background: #f3f4f6; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; text-decoration: none; transition: all 0.2s; }
+    .pin-back-btn:hover { background: #e5e7eb; color: var(--text); }
+    .pin-back-btn i { font-size: 13px; }
+    .pin-vault-icon { font-size: 52px; color: var(--vault-accent); margin-bottom: 10px; display: block; margin-top: 16px; }
+    .pin-title { font-weight: 700; font-size: 21px; margin-bottom: 6px; color: var(--vault); }
+    .pin-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 28px; line-height: 1.5; }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 24px; }
+    .pin-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); background: #fff; transition: all 0.2s; }
+    .pin-dot.filled { background: var(--vault); border-color: var(--vault); transform: scale(1.1); }
+    .pin-dot.error  { background: #dc2626; border-color: #dc2626; }
+    .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .pin-key { padding: 15px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 20px; font-weight: 600; cursor: pointer; background: #fff; transition: all 0.15s; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+    .pin-key:hover  { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .pin-key:active { transform: scale(0.93); }
+    .pin-key.del    { font-size: 16px; color: var(--muted); }
+    .pin-key.del:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+    .pin-error    { font-size: 12px; color: #dc2626; font-weight: 600; min-height: 18px; margin-bottom: 6px; }
+    .pin-attempts { font-size: 11px; color: var(--muted); min-height: 16px; }
+
+    /* ── TABS ── */
+    .vault-tabs { display: flex; gap: 4px; background: #f3f4f6; border-radius: 8px; padding: 4px; margin-bottom: 24px; overflow-x: auto; border: 1px solid var(--border); }
+    .tab-btn { padding: 8px 14px; border: none; border-radius: 6px; background: none; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    /* ── FILTER BAR ── */
+    .filters-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .search-box { position: relative; flex: 1; min-width: 240px; }
+    .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .search-box input { width: 100%; padding: 10px 14px 10px 40px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--card); outline: none; transition: border-color 0.2s; }
+    .search-box input:focus { border-color: var(--primary); }
+    .btn-upload-vault { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-upload-vault:hover { background: var(--primary-dark); }
+    .btn-lock-vault { display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(201,162,39,0.1); color: #92740a; border: 1px solid rgba(201,162,39,0.3); border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-lock-vault:hover { background: rgba(201,162,39,0.2); }
+
+    /* ── TABLE ── */
+    .vault-table-wrap { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; overflow-x: auto; }
+    .vault-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    .vault-table thead tr { background: #f9fafb; border-bottom: 1px solid var(--border); }
+    .vault-table th { padding: 12px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); text-align: left; white-space: nowrap; }
+    .vault-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    .vault-table tbody tr:last-child { border-bottom: none; }
+    .vault-table tbody tr:hover { background: #fafbff; }
+    .vault-table td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .badge-project    { background: #eff6ff; color: #1d4ed8; }
+    .badge-sub        { background: #fdf4ff; color: #7e22ce; }
+    .badge-bank_statement      { background: #eff6ff; color: #1d4ed8; }
+    .badge-financial_statement { background: #f0fdf4; color: #166534; }
+    .badge-budget              { background: #fefce8; color: #854d0e; }
+    .badge-payment_voucher     { background: #fdf4ff; color: #7e22ce; }
+    .badge-receipt_invoice     { background: #fff7ed; color: #c2410c; }
+    .badge-payroll             { background: #f0f9ff; color: #0369a1; }
+
+    .btn-tbl { padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer; background: #fff; display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: none; transition: all 0.15s; }
+    .btn-tbl:hover { background: #f3f4f6; }
+    .btn-tbl.del { color: #991b1b; }
+    .btn-tbl.del:hover { background: #fef2f2; border-color: #fecaca; }
+
+    .empty-state { text-align: center; padding: 60px 24px; color: var(--muted); }
+    .empty-state i { font-size: 40px; display: block; margin-bottom: 12px; opacity: 0.2; }
+    .empty-state p { font-size: 14px; margin-top: 8px; }
+
+    /* ── UPLOAD MODAL ── */
+    #uploadModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
+    #uploadModal.show { display: flex; }
+    .modal-card { background: #fff; border-radius: 16px; padding: 32px; width: 100%; max-width: 560px; margin: auto; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .modal-header h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-header h2 i { color: var(--vault-accent); }
+    .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--muted); line-height: 1; }
+    .modal-close:hover { color: var(--text); }
+
+    /* Form sections inside modal */
+    .form-section { margin-bottom: 8px; }
+    .form-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+    .form-section-label i { font-size: 13px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .form-group label span.req { color: #dc2626; }
+    .form-group label span.hint { font-weight: 400; color: var(--muted); font-size: 11px; }
+    .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; background: #fff; color: var(--text); }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    textarea.form-control { resize: vertical; min-height: 80px; }
+
+    /* Sub-category animated reveal */
+    .sub-cat-wrap { overflow: hidden; max-height: 0; transition: max-height 0.35s ease, opacity 0.3s ease; opacity: 0; }
+    .sub-cat-wrap.visible { max-height: 120px; opacity: 1; }
+
+    /* Drop zone */
+    .drop-zone-sm { border: 2px dashed var(--border); border-radius: 8px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 14px; }
+    .drop-zone-sm:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .drop-zone-sm i { font-size: 28px; color: var(--muted); display: block; margin-bottom: 6px; transition: color 0.2s; }
+    .drop-zone-sm:hover i { color: var(--primary); }
+    .drop-zone-sm p { font-size: 13px; color: var(--muted); }
+    .drop-zone-sm p strong { color: var(--primary); }
+    .file-selected-sm { display: none; align-items: center; gap: 10px; padding: 10px 14px; background: var(--primary-soft); border: 1px solid #d1fae5; border-radius: 6px; margin-bottom: 14px; font-size: 13px; }
+    .file-selected-sm i { color: var(--primary); font-size: 18px; flex-shrink: 0; }
+    .file-clear-sm { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 16px; color: var(--muted); line-height: 1; }
+    .file-clear-sm:hover { color: #dc2626; }
+
+    /* Progress */
+    .progress-wrap { display: none; margin-bottom: 14px; }
+    .progress-bg { height: 6px; background: #f3f4f6; border-radius: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+    .progress-text { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+    .btn-modal-submit { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+    .btn-modal-submit:hover { background: var(--primary-dark); }
+    .btn-modal-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #sessionTimer { font-size: 11px; color: var(--vault-accent); font-family: 'JetBrains Mono', monospace; }
+
+    #toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; padding: 12px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); transform: translateY(150%); transition: transform 0.3s; }
+    #toast.show { transform: translateY(0); }
+    #toast.success { background: #065f46; color: #fff; }
+    #toast.error   { background: #991b1b; color: #fff; }
+    #toast.info    { background: #1e40af; color: #fff; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .hamburger { display: block; }
+      .page-content { padding: 16px; }
+      .pin-card { padding: 32px 20px 24px; margin: 16px; }
+      .vault-table th:nth-child(3), .vault-table td:nth-child(3),
+      .vault-table th:nth-child(4), .vault-table td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ PIN LOCK OVERLAY ══════════════════════════════════════ -->
+<div id="vaultLocked">
+  <div class="pin-card">
+    <a href="/dashboard" class="pin-back-btn">
+      <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+    <i class="bi bi-safe2 pin-vault-icon"></i>
+    <div class="pin-title">Financial Vault</div>
+    <div class="pin-subtitle">Enter your 4-digit PIN to access<br>restricted financial records</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+    <div class="pin-keypad">
+      <button class="pin-key" onclick="pinInput('1')">1</button>
+      <button class="pin-key" onclick="pinInput('2')">2</button>
+      <button class="pin-key" onclick="pinInput('3')">3</button>
+      <button class="pin-key" onclick="pinInput('4')">4</button>
+      <button class="pin-key" onclick="pinInput('5')">5</button>
+      <button class="pin-key" onclick="pinInput('6')">6</button>
+      <button class="pin-key" onclick="pinInput('7')">7</button>
+      <button class="pin-key" onclick="pinInput('8')">8</button>
+      <button class="pin-key" onclick="pinInput('9')">9</button>
+      <button class="pin-key" onclick="pinInput('0')">0</button>
+      <button class="pin-key del" onclick="pinDelete()"><i class="bi bi-backspace"></i></button>
+      <button class="pin-key del" onclick="pinClear()"><i class="bi bi-x-circle"></i></button>
+    </div>
+    <div class="pin-attempts" id="pinAttempts"></div>
+  </div>
+</div>
+
+<!-- ══ SIDEBAR ═══════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon"><i class="bi bi-shield-check"></i></div>
+      <div class="logo-text">
+        <div class="logo-title">IWL Digital Records</div>
+        <div class="logo-org">Integrity Watch Liberia</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Records Management</div>
+    <a href="/dashboard" class="nav-item"><i class="bi bi-pie-chart"></i> Dashboard Overview</a>
+    <a href="/library"   class="nav-item"><i class="bi bi-archive"></i> Central Library</a>
+    <a href="/upload"    class="nav-item"><i class="bi bi-cloud-arrow-up"></i> Document Upload</a>
+    <div class="nav-label">Restricted Access</div>
+    <a href="/vault" class="nav-item vault-nav active"><i class="bi bi-safe2"></i> Financial Vault</a>
+  </nav>
+
+  <div class="nav-label">Administration</div>
+
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebarAvatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">Loading...</div>
+        <div class="user-role" id="sidebarRole">staff</div>
+      </div>
+      <button class="btn-logout" onclick="logout()"><i class="bi bi-power"></i></button>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ═══════════════════════════════════════════════════ -->
+<div class="main">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-left">
+        <h1><i class="bi bi-safe2"></i> Financial Vault</h1>
+        <p>Restricted — Audit &amp; Donor Reporting Documents</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="sessionTimer">Session: 10:00</span>
+      <div class="vault-badge"><i class="bi bi-lock-fill"></i> PIN Secured</div>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <!-- TABS by document category -->
+    <div class="vault-tabs">
+      <button class="tab-btn active" data-cat="all"                onclick="switchTab(this)"><i class="bi bi-collection"></i> All</button>
+      <button class="tab-btn" data-cat="bank_statement"            onclick="switchTab(this)"><i class="bi bi-bank"></i> Bank Statements</button>
+      <button class="tab-btn" data-cat="financial_statement"       onclick="switchTab(this)"><i class="bi bi-file-earmark-bar-graph"></i> Financial Statements</button>
+      <button class="tab-btn" data-cat="budget"                    onclick="switchTab(this)"><i class="bi bi-calculator"></i> Budgets</button>
+      <button class="tab-btn" data-cat="payment_voucher"           onclick="switchTab(this)"><i class="bi bi-receipt"></i> Payment Vouchers</button>
+      <button class="tab-btn" data-cat="receipt_invoice"           onclick="switchTab(this)"><i class="bi bi-file-earmark-text"></i> Receipts &amp; Invoices</button>
+      <button class="tab-btn" data-cat="payroll"                   onclick="switchTab(this)"><i class="bi bi-people"></i> Payroll</button>
+    </div>
+
+    <div class="filters-bar">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="Search by title, project, period..." oninput="debounceSearch()"/>
+      </div>
+      <button class="btn-lock-vault" onclick="lockVault()"><i class="bi bi-lock"></i> Lock Vault</button>
+      <button class="btn-upload-vault" onclick="openUploadModal()"><i class="bi bi-plus-lg"></i> Add Document</button>
+    </div>
+
+    <div class="vault-table-wrap">
+      <table class="vault-table">
+        <thead>
+          <tr>
+            <th>Document Title</th>
+            <th>Project</th>
+            <th>Sub-Project</th>
+            <th>Doc Type</th>
+            <th>Period</th>
+            <th>Uploaded By</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="vaultBody">
+          <tr><td colspan="8"><div class="empty-state"><i class="bi bi-safe2"></i><p>Loading records...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ UPLOAD MODAL ═══════════════════════════════════════════ -->
+<div id="uploadModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2><i class="bi bi-safe2"></i> Add Financial Document</h2>
+      <button class="modal-close" onclick="closeUploadModal()"><i class="bi bi-x"></i></button>
+    </div>
+
+    <!-- DROP ZONE -->
+    <div class="drop-zone-sm" id="dropZoneSm"
+      onclick="document.getElementById('vaultFileInput').click()"
+      ondragover="event.preventDefault();this.style.borderColor='var(--primary)'"
+      ondragleave="this.style.borderColor='var(--border)'"
+      ondrop="handleVaultDrop(event)">
+      <i class="bi bi-cloud-arrow-up"></i>
+      <p>Drop file here or <strong>click to browse</strong></p>
+      <input type="file" id="vaultFileInput" style="display:none" onchange="handleVaultFile(this)"/>
+    </div>
+    <div class="file-selected-sm" id="vaultFileSelected">
+      <i class="bi bi-file-earmark-check"></i>
+      <span id="vaultFileName">file.ext</span>
+      <button class="file-clear-sm" onclick="clearVaultFile()"><i class="bi bi-x"></i></button>
+    </div>
+
+    <!-- SECTION 1: DOCUMENT IDENTIFICATION -->
+    <div class="form-section">
+      <div class="form-section-label"><i class="bi bi-tag"></i> Document Identification</div>
+
+      <div class="form-group">
+        <label>DOCUMENT TITLE <span class="req">*</span></label>
+        <input type="text" id="vTitle" class="form-control" placeholder="e.g. Bank Statement January 2026"/>
+      </div>
+
+      <div class="form-group">
+        <label>PROJECT TITLE <span class="req">*</span></label>
+        <select id="vProject" class="form-control" onchange="handleProjectChange()">
+          <option value="">— Select project —</option>
+          <option value="undp">United Nations Development Programme (UNDP)</option>
+          <option value="tjna">Tax Justice Network Africa (TJNA)</option>
+          <option value="european_union">European Union (EU)</option>
+          <option value="irish_embassy">Irish Embassy</option>
+          <option value="conciliation_resources">Conciliation Resources (CR)</option>
+          <option value="ned">National Endowment for Democracy (NED)</option>
+           <option value="ned">United States Agency For International Development (USAID)</option>
+          <option value="un_peacebuilding">UN Peacebuilding Fund (PBC)</option>
+          <option value="ohchr">OHCHR — UN High Commissioner for Human Rights</option>
+          <option value="tax_justice_network_africa">Tax Justice Network Africa (General)</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <!-- UNDP sub-categories — auto-revealed -->
+      <div class="sub-cat-wrap" id="subCatWrap">
+        <div class="form-group">
+          <label>SUB-PROJECT <span class="req">*</span> <span class="hint">(auto-detected from project)</span></label>
+          <select id="vSubCat" class="form-control">
+            <option value="">— Select sub-project —</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: DOCUMENT TYPE -->
+    <div class="form-section">
+      <div class="form-section-label"><i class="bi bi-folder2-open"></i> Document Type</div>
+
+      <div class="form-group">
+        <label>CATEGORY <span class="req">*</span></label>
+        <select id="vCategory" class="form-control">
+          <option value="">— Select document type —</option>
+          <option value="bank_statement">Bank Statement</option>
+          <option value="financial_statement">Financial Statement (Monthly / Annual)</option>
+          <option value="budget">Budget &amp; Budget Performance Report</option>
+          <option value="payment_voucher">Payment Voucher</option>
+          <option value="receipt_invoice">Receipt / Invoice</option>
+          <option value="payroll">Payroll Record</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- SECTION 3: PERIOD & NOTES -->
+    <div class="form-section">
+      <div class="form-section-label"><i class="bi bi-calendar3"></i> Period &amp; Notes</div>
+
+      <div class="form-group">
+        <label>PERIOD <span class="hint">(e.g. Jan 2026, Q1 2026, FY 2025)</span></label>
+        <input type="text" id="vPeriod" class="form-control" placeholder="Reporting period"/>
+      </div>
+
+      <div class="form-group">
+        <label>DESCRIPTION / NOTES</label>
+        <textarea id="vDescription" class="form-control" rows="3" placeholder="Optional contextual notes about this document..."></textarea>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-wrap" id="vProgressWrap">
+      <div class="progress-bg"><div class="progress-bar" id="vProgressBar"></div></div>
+      <div class="progress-text" id="vProgressText">0%</div>
+    </div>
+
+    <button class="btn-modal-submit" id="vSubmitBtn" onclick="submitVaultUpload()">
+      <i class="bi bi-safe2"></i> Commit to Vault
+    </button>
+
+  </div>
+</div>
+
+<div id="toast"><i class="bi bi-info-circle"></i><span id="toastMsg"></span></div>
+
+<script>
+  // ── Auth guard ──────────────────────────────────────────────────────────
+  const token = localStorage.getItem('iwl_token');
+  const user  = JSON.parse(localStorage.getItem('iwl_user') || 'null');
+  if (!token || !user) window.location.href = '/';
+
+  document.getElementById('sidebarName').textContent   = user.name;
+  document.getElementById('sidebarRole').textContent   = user.role;
+  // Show Staff Management only for admin
+if (user.role === 'admin') {
+  const adminSection = document.createElement('div');
+  adminSection.innerHTML = `
+    <div class="nav-label">Administration</div>
+    <a href="/staff" class="nav-item ${window.location.pathname === '/staff' ? 'active' : ''}">
+      <i class="bi bi-people"></i> Staff Management
+    </a>`;
+  document.querySelector('.sidebar-nav').appendChild(adminSection);
+}
+
+  document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
+
+  // ── Data maps ───────────────────────────────────────────────────────────
+  const PROJECT_LABELS = {
+    undp:                      'UNDP',
+    tjna:                      'TJNA',
+    european_union:            'European Union',
+    irish_embassy:             'Irish Embassy',
+    conciliation_resources:    'Conciliation Resources',
+    ned:                       'NED',
+    usaid:                     'USAID',
+    un_peacebuilding:          'UN Peacebuilding Fund',
+    ohchr:                     'OHCHR',
+    tax_justice_network_africa:'Tax Justice Network Africa',
+    other:                     'Other',
+  };
+
+  const SUB_CATEGORIES = {
+    undp: [
+      { value: 'lga',  label: 'Local Government Act (LGA)' },
+      { value: 'cbfm', label: 'Community Forestry Based Management (CBFM)' },
+      { value: 'anti_corruption', label: 'UNDP Anti-Corruption' },
+      { value: 'lesp', label: 'Liberia Electoral Support Project (LESP)' },
+    ],
+    tjna: [
+      { value: 'vf_grant', label: 'Tax Justice Varekraft Foundation (VF) Grant' },
+      { value: 'scut',     label: 'Scaling Up Tax Justice (SCUT)' },
+    ],
+  };
+
+  const CAT_LABELS = {
+    bank_statement:      'Bank Statement',
+    financial_statement: 'Financial Statement',
+    budget:              'Budget',
+    payment_voucher:     'Payment Voucher',
+    receipt_invoice:     'Receipt / Invoice',
+    payroll:             'Payroll',
+  };
+
+  // ── Project → sub-category logic ────────────────────────────────────────
+  function handleProjectChange() {
+    const project  = document.getElementById('vProject').value;
+    const wrap     = document.getElementById('subCatWrap');
+    const subSelect = document.getElementById('vSubCat');
+
+    const subs = SUB_CATEGORIES[project];
+    if (subs) {
+      // Populate sub-category dropdown
+      subSelect.innerHTML = '<option value="">— Select sub-project —</option>' +
+        subs.map(s => `<option value="${s.value}">${s.label}</option>`).join('');
+      wrap.classList.add('visible');
+    } else {
+      wrap.classList.remove('visible');
+      subSelect.innerHTML = '<option value="">— Select sub-project —</option>';
+      subSelect.value = '';
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  PIN SYSTEM
+  // ══════════════════════════════════════════════════════════════════════
+  let pinValue = '', pinAttempts = 0, pinLocked = false;
+  let sessionSeconds = 600, sessionInterval;
+
+  function pinInput(digit) {
+    if (pinLocked || pinValue.length >= 4) return;
+    pinValue += digit;
+    updatePinDots();
+    if (pinValue.length === 4) setTimeout(submitPin, 200);
+  }
+  function pinDelete() { pinValue = pinValue.slice(0, -1); updatePinDots(); }
+  function pinClear()  { pinValue = ''; updatePinDots(); }
+
+  function updatePinDots(isError = false) {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById('dot' + i);
+      dot.className = 'pin-dot';
+      if (isError)               dot.classList.add('error');
+      else if (i < pinValue.length) dot.classList.add('filled');
+    }
+  }
+
+  async function submitPin() {
+    if (pinLocked) return;
+    try {
+      const res  = await fetch('/api/vault/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ pin: pinValue }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('vaultLocked').style.display = 'none';
+        pinValue = ''; pinAttempts = 0;
+        document.getElementById('pinError').textContent    = '';
+        document.getElementById('pinAttempts').textContent = '';
+        startSessionTimer();
+        loadDocs();
+      } else {
+        pinAttempts++;
+        pinValue = '';
+        updatePinDots(true);
+        document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+        if (pinAttempts >= 3) {
+          pinLocked = true;
+          let secs = 30;
+          const cd = setInterval(() => {
+            secs--;
+            document.getElementById('pinError').textContent = `Too many attempts. Locked for ${secs}s`;
+            if (secs <= 0) {
+              clearInterval(cd);
+              pinLocked = false; pinAttempts = 0;
+              document.getElementById('pinError').textContent    = '';
+              document.getElementById('pinAttempts').textContent = '';
+              updatePinDots();
+            }
+          }, 1000);
+        } else {
+          document.getElementById('pinAttempts').textContent = `${3 - pinAttempts} attempt(s) remaining`;
+          setTimeout(() => { document.getElementById('pinError').textContent = ''; updatePinDots(); }, 1500);
+        }
+      }
+    } catch {
+      document.getElementById('pinError').textContent = 'Connection error. Try again.';
+      pinValue = ''; updatePinDots();
+    }
+  }
+
+  function lockVault() {
+    document.getElementById('vaultLocked').style.display = 'flex';
+    pinValue = ''; pinAttempts = 0; pinLocked = false;
+    updatePinDots();
+    document.getElementById('pinError').textContent    = '';
+    document.getElementById('pinAttempts').textContent = '';
+    clearInterval(sessionInterval);
+    sessionSeconds = 600;
+    showToast('Vault locked', 'info');
+  }
+
+  function startSessionTimer() {
+    sessionSeconds = 600;
+    clearInterval(sessionInterval);
+    sessionInterval = setInterval(() => {
+      sessionSeconds--;
+      const m = Math.floor(sessionSeconds / 60).toString().padStart(2,'0');
+      const s = (sessionSeconds % 60).toString().padStart(2,'0');
+      document.getElementById('sessionTimer').textContent = `Session: ${m}:${s}`;
+      if (sessionSeconds <= 0) { clearInterval(sessionInterval); lockVault(); }
+    }, 1000);
+  }
+
+  document.addEventListener('click', () => {
+    if (sessionSeconds > 0 && sessionSeconds < 600) sessionSeconds = 600;
+  });
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  LOAD DOCUMENTS
+  // ══════════════════════════════════════════════════════════════════════
+  let currentCat = 'all', searchTimeout;
+
+  function switchTab(el) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    currentCat = el.dataset.cat;
+    loadDocs();
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(loadDocs, 400);
+  }
+
+  async function loadDocs() {
+    const search = document.getElementById('searchInput').value.trim();
+    let url = `/api/vault?category=${currentCat}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+
+    const tbody = document.getElementById('vaultBody');
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">Loading...</td></tr>`;
+
+    try {
+      const res  = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+
+      if (!data.success || !data.docs.length) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="bi bi-safe2"></i><p>No financial records found.</p></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.docs.map(d => `
+        <tr>
+          <td style="font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${d.title}">${d.title}</td>
+          <td><span class="badge badge-project">${PROJECT_LABELS[d.projectTitle] || d.projectTitle || '—'}</span></td>
+          <td><span style="font-size:12px;color:var(--muted)">${d.subCategory ? getSubLabel(d.projectTitle, d.subCategory) : '—'}</span></td>
+          <td><span class="badge badge-${d.category}">${CAT_LABELS[d.category] || d.category}</span></td>
+          <td style="font-family:'JetBrains Mono';font-size:12px;color:var(--muted)">${d.period || '—'}</td>
+          <td style="font-size:13px;">${d.uploadedByName}</td>
+          <td style="font-family:'JetBrains Mono';font-size:12px;">${d.date}</td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <a class="btn-tbl" href="${d.fileUrl}" target="_blank"><i class="bi bi-eye"></i></a>
+              <a class="btn-tbl" href="${d.fileUrl}" download="${d.fileName}"><i class="bi bi-download"></i></a>
+              <button class="btn-tbl del" onclick="deleteDoc('${d._id}')"><i class="bi bi-trash3"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:#dc2626">Failed to load records.</td></tr>`;
+    }
+  }
+
+  function getSubLabel(project, subVal) {
+    const subs = SUB_CATEGORIES[project] || [];
+    const found = subs.find(s => s.value === subVal);
+    return found ? found.label : subVal;
+  }
+
+  async function deleteDoc(id) {
+    if (!confirm('Permanently delete this financial record?')) return;
+    try {
+      const res  = await fetch(`/api/vault/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      if (data.success) { showToast('Record deleted', 'success'); loadDocs(); }
+      else showToast(data.message, 'error');
+    } catch { showToast('Delete failed', 'error'); }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  UPLOAD MODAL
+  // ══════════════════════════════════════════════════════════════════════
+  let vaultFile = null;
+
+  function openUploadModal()  { document.getElementById('uploadModal').classList.add('show'); }
+  function closeUploadModal() {
+    document.getElementById('uploadModal').classList.remove('show');
+    clearVaultFile();
+    // Reset form
+    ['vTitle','vPeriod','vDescription'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('vProject').value  = '';
+    document.getElementById('vCategory').value = '';
+    document.getElementById('vSubCat').value   = '';
+    document.getElementById('subCatWrap').classList.remove('visible');
+    document.getElementById('vProgressWrap').style.display = 'none';
+    document.getElementById('vProgressBar').style.width    = '0%';
+  }
+
+  function handleVaultFile(input) { if (input.files[0]) setVaultFile(input.files[0]); }
+  function handleVaultDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZoneSm').style.borderColor = 'var(--border)';
+    if (e.dataTransfer.files[0]) setVaultFile(e.dataTransfer.files[0]);
+  }
+  function setVaultFile(file) {
+    vaultFile = file;
+    document.getElementById('vaultFileName').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+    document.getElementById('vaultFileSelected').style.display = 'flex';
+  }
+  function clearVaultFile() {
+    vaultFile = null;
+    document.getElementById('vaultFileInput').value = '';
+    document.getElementById('vaultFileSelected').style.display = 'none';
+  }
+
+  async function submitVaultUpload() {
+    const title    = document.getElementById('vTitle').value.trim();
+    const project  = document.getElementById('vProject').value;
+    const subCat   = document.getElementById('vSubCat').value;
+    const category = document.getElementById('vCategory').value;
+    const period   = document.getElementById('vPeriod').value.trim();
+    const desc     = document.getElementById('vDescription').value.trim();
+
+    // Validation
+    if (!vaultFile) return showToast('Please select a file', 'error');
+    if (!title)     return showToast('Document title is required', 'error');
+    if (!project)   return showToast('Please select a project title', 'error');
+    if (SUB_CATEGORIES[project] && !subCat) return showToast('Please select a sub-project', 'error');
+    if (!category)  return showToast('Please select a document type', 'error');
+
+    const formData = new FormData();
+    formData.append('file',         vaultFile);
+    formData.append('title',        title);
+    formData.append('projectTitle', project);
+    formData.append('subCategory',  subCat);
+    formData.append('category',     category);
+    formData.append('period',       period);
+    formData.append('description',  desc);
+
+    const btn = document.getElementById('vSubmitBtn');
+    btn.disabled = true;
+    document.getElementById('vProgressWrap').style.display = 'block';
+
+    let p = 0;
+    const iv = setInterval(() => {
+      p = Math.min(p + 10, 90);
+      document.getElementById('vProgressBar').style.width  = p + '%';
+      document.getElementById('vProgressText').textContent = 'UPLOADING... ' + p + '%';
+    }, 150);
+
+    try {
+      const res  = await fetch('/api/vault/upload', {
+        method:  'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body:    formData,
+      });
+      const data = await res.json();
+      clearInterval(iv);
+
+      if (data.success) {
+        document.getElementById('vProgressBar').style.width  = '100%';
+        document.getElementById('vProgressText').textContent = 'SUCCESS — COMMITTED TO VAULT';
+        showToast('Document committed to vault', 'success');
+        setTimeout(() => { closeUploadModal(); loadDocs(); btn.disabled = false; }, 1600);
+      } else {
+        showToast(data.message || 'Upload failed', 'error');
+        btn.disabled = false;
+      }
+    } catch {
+      clearInterval(iv);
+      showToast('Network error — upload failed', 'error');
+      btn.disabled = false;
+    }
+  }
+
+  // ── Utilities ───────────────────────────────────────────────────────────
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.className = `show ${type}`;
+    document.getElementById('toastMsg').textContent = msg;
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+  function logout()        { localStorage.clear(); window.location.href = '/'; }
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+/* ============================================
+   IWL Digital Records System — Global Styles
+   public/css/style.css
+   ============================================ */
+
+/* Google Fonts are loaded per-page via <link> tags.
+   This file handles any shared overrides or utilities. */
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f4f7f5; }
+::-webkit-scrollbar-thumb { background: #b2cfc0; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #0a5c3e; }
+
+/* ── SELECTION ── */
+::selection { background: rgba(10, 92, 62, 0.18); color: #0a5c3e; }
+
+/* ── SMOOTH SCROLL ── */
+html { scroll-behavior: smooth; }
+
+/* ── GLOBAL TRANSITIONS ── */
+a, button, input, select, textarea {
+  transition: all 0.2s ease;
+}
+
+/* ── UTILITY CLASSES ── */
+
+/* Text */
+.text-primary  { color: #0a5c3e !important; }
+.text-muted    { color: #6b8c7a !important; }
+.text-accent   { color: #f5c842 !important; }
+.text-danger   { color: #dc2626 !important; }
+
+/* Backgrounds */
+.bg-primary    { background: #0a5c3e !important; }
+.bg-pale       { background: #e8f5ee !important; }
+.bg-dark       { background: #0b1a14 !important; }
+
+/* Font */
+.font-syne     { font-family: 'Syne', sans-serif !important; }
+.font-dm       { font-family: 'DM Sans', sans-serif !important; }
+.fw-800        { font-weight: 800 !important; }
+
+/* Radius */
+.rounded-xl    { border-radius: 16px !important; }
+.rounded-lg    { border-radius: 12px !important; }
+.rounded-md    { border-radius: 8px !important; }
+
+/* Shadows */
+.shadow-sm     { box-shadow: 0 2px 8px rgba(10,92,62,0.08) !important; }
+.shadow        { box-shadow: 0 8px 32px rgba(10,92,62,0.12) !important; }
+.shadow-lg     { box-shadow: 0 16px 48px rgba(10,92,62,0.18) !important; }
+
+/* ── LOADING SKELETON ── */
+.skeleton {
+  background: linear-gradient(90deg, #e8ede9 25%, #d4e0d7 50%, #e8ede9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 8px;
+  color: transparent !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── FADE IN ANIMATION ── */
+.fade-in {
+  animation: fadeIn 0.5s ease both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── STAGGER ANIMATION DELAYS ── */
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.10s; }
+.delay-3 { animation-delay: 0.15s; }
+.delay-4 { animation-delay: 0.20s; }
+.delay-5 { animation-delay: 0.25s; }
+
+/* ── TOAST OVERRIDE (global) ── */
+#toast {
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* ── RESPONSIVE HELPERS ── */
+@media (max-width: 768px) {
+  .hide-mobile  { display: none !important; }
+}
+
+@media (min-width: 769px) {
+  .hide-desktop { display: none !important; }
+}
+
+/* ── PRINT STYLES ── */
+@media print {
+  .sidebar, .topbar, #toast, .btn-action { display: none !important; }
+  .main { margin-left: 0 !important; }
+  body  { background: #fff !important; }
+}

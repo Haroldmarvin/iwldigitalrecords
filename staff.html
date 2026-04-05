@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Staff Management — IWL Digital Records</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0a5c3e; --primary-dark: #07422d; --primary-soft: #f0f7f4;
+      --sidebar-bg: #111827; --sidebar-w: 260px; --header-h: 64px;
+      --bg: #f9fafb; --card: #ffffff; --text: #1f2937; --muted: #6b7280;
+      --border: #e5e7eb; --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --radius: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: var(--sidebar-w); min-height: 100vh; background: var(--sidebar-bg); position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s; }
+    .sidebar-logo { padding: 24px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .logo-row { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .logo-icon i { color: #fff; font-size: 18px; }
+    .logo-text { line-height: 1.2; }
+    .logo-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .logo-org { font-size: 10px; color: #9ca3af; text-transform: uppercase; font-weight: 500; letter-spacing: 0.05em; }
+    .sidebar-nav { padding: 16px 12px; flex: 1; }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #4b5563; padding: 0 12px; margin-bottom: 8px; margin-top: 16px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; color: #9ca3af; text-decoration: none; font-size: 14px; font-weight: 500; transition: all 0.2s; margin-bottom: 2px; }
+    .nav-item i { font-size: 18px; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; }
+    .nav-item.vault-link { color: #c9a227 !important; }
+    .nav-item.vault-link:hover { background: rgba(201,162,39,0.15) !important; }
+    .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 8px; }
+    .user-avatar { width: 32px; height: 32px; background: #374151; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; color: #fff; }
+    .user-info { flex: 1; overflow: hidden; }
+    .user-name { font-size: 13px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-role { font-size: 11px; color: #6b7280; text-transform: capitalize; }
+    .btn-logout { background: none; border: none; color: #6b7280; cursor: pointer; font-size: 16px; }
+    .btn-logout:hover { color: #f87171; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: var(--header-h); background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 50; }
+    .topbar-left h1 { font-weight: 700; font-size: 18px; }
+    .topbar-left p  { font-size: 12px; color: var(--muted); }
+    .hamburger { display: none; background: none; border: none; font-size: 22px; cursor: pointer; }
+    .page-content { padding: 32px; flex: 1; max-width: 1100px; }
+
+    /* ── INVITE CARD ── */
+    .invite-card {
+      background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); padding: 28px 32px;
+      margin-bottom: 32px;
+      display: grid; grid-template-columns: 1fr 1fr auto;
+      gap: 16px; align-items: flex-end;
+    }
+    .invite-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .invite-card p  { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.2s; }
+    .form-control:focus { border-color: var(--primary); }
+    .btn-invite { padding: 10px 22px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .btn-invite:hover    { background: var(--primary-dark); }
+    .btn-invite:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ── STAFF TABLE ── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title  { font-size: 16px; font-weight: 700; }
+    .section-count  { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .table-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 28px; }
+    .staff-table { width: 100%; border-collapse: collapse; }
+    .staff-table thead tr { background: #f9fafb; border-bottom: 1px solid var(--border); }
+    .staff-table th { padding: 12px 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); text-align: left; }
+    .staff-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    .staff-table tbody tr:last-child { border-bottom: none; }
+    .staff-table tbody tr:hover { background: #fafbff; }
+    .staff-table td { padding: 14px 20px; font-size: 14px; vertical-align: middle; }
+
+    .staff-avatar { width: 36px; height: 36px; border-radius: 8px; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; }
+    .staff-name  { font-weight: 600; font-size: 14px; }
+    .staff-email { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-admin   { background: #eff6ff; color: #1d4ed8; }
+    .badge-staff   { background: #f0fdf4; color: #166534; }
+    .badge-pending { background: #fefce8; color: #854d0e; }
+
+    .btn-remove { padding: 6px 12px; border-radius: 4px; border: 1px solid #fecaca; background: #fff; color: #991b1b; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s; }
+    .btn-remove:hover { background: #fef2f2; }
+    .btn-cancel { padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s; }
+    .btn-cancel:hover { background: #f9fafb; color: var(--text); }
+
+    .empty-state { text-align: center; padding: 40px 24px; color: var(--muted); }
+    .empty-state i { font-size: 32px; display: block; margin-bottom: 8px; opacity: 0.2; }
+
+    #toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; padding: 12px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); transform: translateY(150%); transition: transform 0.3s; }
+    #toast.show { transform: translateY(0); }
+    #toast.success { background: #065f46; color: #fff; }
+    #toast.error   { background: #991b1b; color: #fff; }
+    #toast.info    { background: #1e40af; color: #fff; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .hamburger { display: block; }
+      .page-content { padding: 16px; }
+      .invite-card { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon"><i class="bi bi-shield-check"></i></div>
+      <div class="logo-text">
+        <div class="logo-title">IWL Digital Records</div>
+        <div class="logo-org">Integrity Watch Liberia</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Records Management</div>
+    <a href="/dashboard" class="nav-item"><i class="bi bi-pie-chart"></i> Dashboard Overview</a>
+    <a href="/library"   class="nav-item"><i class="bi bi-archive"></i> Central Library</a>
+    <a href="/upload"    class="nav-item"><i class="bi bi-cloud-arrow-up"></i> Document Upload</a>
+    <div class="nav-label">Restricted Access</div>
+    <a href="/vault"     class="nav-item vault-link"><i class="bi bi-safe2"></i> Financial Vault</a>
+    <div class="nav-label">Administration</div>
+   
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebarAvatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">Loading...</div>
+        <div class="user-role" id="sidebarRole">staff</div>
+      </div>
+      <button class="btn-logout" onclick="logout()"><i class="bi bi-power"></i></button>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-left">
+        <h1>Staff Management</h1>
+        <p>Invite team members and manage access</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <!-- INVITE FORM -->
+    <div class="invite-card">
+      <div style="grid-column:1/-1;">
+        <h2><i class="bi bi-envelope-plus" style="color:var(--primary)"></i> Invite a New Staff Member</h2>
+        <p>They'll receive an email with a secure link to create their account. The link expires in 24 hours.</p>
+      </div>
+      <div class="form-group">
+        <label>Email Address <span style="color:#dc2626">*</span></label>
+        <input type="email" id="inviteEmail" class="form-control" placeholder="colleague@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Job Title</label>
+        <input type="text" id="inviteJobTitle" class="form-control" placeholder="e.g. Research Officer"/>
+      </div>
+      <button class="btn-invite" id="inviteBtn" onclick="sendInvite()">
+        <i class="bi bi-send"></i> Send Invite
+      </button>
+    </div>
+
+    <!-- ACTIVE STAFF -->
+    <div class="section-header">
+      <div class="section-title"><i class="bi bi-people" style="color:var(--primary)"></i> Active Staff</div>
+      <div class="section-count" id="staffCount">Loading...</div>
+    </div>
+    <div class="table-card">
+      <table class="staff-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Job Title</th>
+            <th>Role</th>
+            <th>Joined</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="staffBody">
+          <tr><td colspan="5"><div class="empty-state"><i class="bi bi-arrow-repeat"></i><p>Loading...</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PENDING INVITES -->
+    <div class="section-header" style="margin-top:8px;">
+      <div class="section-title"><i class="bi bi-clock" style="color:#d97706"></i> Pending Invitations</div>
+      <div class="section-count" id="pendingCount"></div>
+    </div>
+    <div class="table-card">
+      <table class="staff-table">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Job Title</th>
+            <th>Invited By</th>
+            <th>Expires</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="pendingBody">
+          <tr><td colspan="5"><div class="empty-state"><i class="bi bi-envelope"></i><p>No pending invitations.</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"><i class="bi bi-info-circle"></i><span id="toastMsg"></span></div>
+
+<script>
+  const token = localStorage.getItem('iwl_token');
+  const user  = JSON.parse(localStorage.getItem('iwl_user') || 'null');
+  if (!token || !user) window.location.href = '/';
+
+  document.getElementById('sidebarName').textContent   = user.name;
+  document.getElementById('sidebarRole').textContent   = user.role;
+  // Show Staff Management only for admin
+if (user.role === 'admin') {
+  const adminSection = document.createElement('div');
+  adminSection.innerHTML = `
+    <div class="nav-label">Administration</div>
+    <a href="/staff" class="nav-item ${window.location.pathname === '/staff' ? 'active' : ''}">
+      <i class="bi bi-people"></i> Staff Management
+    </a>`;
+  document.querySelector('.sidebar-nav').appendChild(adminSection);
+}
+
+  document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
+
+  // ── Send invite ────────────────────────────────────────────
+  async function sendInvite() {
+    const email    = document.getElementById('inviteEmail').value.trim();
+    const jobTitle = document.getElementById('inviteJobTitle').value.trim();
+
+    if (!email) return showToast('Please enter an email address', 'error');
+
+    const btn = document.getElementById('inviteBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat" style="animation:spin 1s linear infinite"></i> Sending...';
+
+    try {
+      const res  = await fetch('/api/invite/send', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body:    JSON.stringify({ email, jobTitle }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showToast(`Invitation sent to ${email}`, 'success');
+        document.getElementById('inviteEmail').value    = '';
+        document.getElementById('inviteJobTitle').value = '';
+        loadStaff();
+      } else {
+        showToast(data.message, 'error');
+      }
+    } catch {
+      showToast('Failed to send invitation', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-send"></i> Send Invite';
+    }
+  }
+
+  // ── Load staff list ────────────────────────────────────────
+  async function loadStaff() {
+    try {
+      const res  = await fetch('/api/invite/staff-list', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!data.success) return;
+
+      // Active staff
+      const staffBody = document.getElementById('staffBody');
+      document.getElementById('staffCount').textContent = `${data.staff.length} member${data.staff.length !== 1 ? 's' : ''}`;
+
+      if (!data.staff.length) {
+        staffBody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="bi bi-people"></i><p>No staff members yet.</p></div></td></tr>`;
+      } else {
+        staffBody.innerHTML = data.staff.map(s => `
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="staff-avatar">${s.name.charAt(0).toUpperCase()}</div>
+                <div>
+                  <div class="staff-name">${s.name} ${s._id === user.id ? '<span style="font-size:11px;color:var(--muted);font-weight:400;">(you)</span>' : ''}</div>
+                  <div class="staff-email">${s.email}</div>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--muted);font-size:13px;">${s.jobTitle || '—'}</td>
+            <td><span class="badge badge-${s.role}">${s.role}</span></td>
+            <td style="font-family:'JetBrains Mono';font-size:12px;color:var(--muted);">${new Date(s.joinedAt).toLocaleDateString('en-GB')}</td>
+            <td>
+              ${s._id !== user.id ? `<button class="btn-remove" onclick="removeStaff('${s._id}', '${s.name}')"><i class="bi bi-person-x"></i> Remove</button>` : '<span style="font-size:12px;color:var(--muted);">—</span>'}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Pending invites
+      const pendingBody = document.getElementById('pendingBody');
+      document.getElementById('pendingCount').textContent = data.pending.length
+        ? `${data.pending.length} pending`
+        : '';
+
+      if (!data.pending.length) {
+        pendingBody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="bi bi-envelope"></i><p>No pending invitations.</p></div></td></tr>`;
+      } else {
+        pendingBody.innerHTML = data.pending.map(p => `
+          <tr>
+            <td style="font-weight:600;">${p.email}</td>
+            <td style="color:var(--muted);font-size:13px;">${p.jobTitle || '—'}</td>
+            <td style="font-size:13px;">${p.invitedBy}</td>
+            <td style="font-family:'JetBrains Mono';font-size:12px;color:#d97706;">${new Date(p.expiresAt).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' })}</td>
+            <td><button class="btn-cancel" onclick="cancelInvite('${p._id}', '${p.email}')"><i class="bi bi-x"></i> Cancel</button></td>
+          </tr>
+        `).join('');
+      }
+
+    } catch (err) {
+      console.error('Failed to load staff:', err);
+    }
+  }
+
+  // ── Remove staff member ────────────────────────────────────
+  async function removeStaff(id, name) {
+    if (!confirm(`Remove ${name} from the system? They will lose all access.`)) return;
+    try {
+      const res  = await fetch(`/api/invite/staff/${id}`, {
+        method:  'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) { showToast(`${name} has been removed`, 'success'); loadStaff(); }
+      else showToast(data.message, 'error');
+    } catch { showToast('Failed to remove staff member', 'error'); }
+  }
+
+  // ── Cancel invite ──────────────────────────────────────────
+  async function cancelInvite(id, email) {
+    if (!confirm(`Cancel the invitation to ${email}?`)) return;
+    try {
+      const res  = await fetch(`/api/invite/cancel/${id}`, {
+        method:  'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) { showToast('Invitation cancelled', 'info'); loadStaff(); }
+      else showToast(data.message, 'error');
+    } catch { showToast('Failed to cancel invitation', 'error'); }
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.className = `show ${type}`;
+    document.getElementById('toastMsg').textContent = msg;
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+  function logout()        { localStorage.clear(); window.location.href = '/'; }
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+  loadStaff();
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IWL Digital Records System — Secure Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      /* Refined Professional Palette */
+      --primary: #06412b; /* Deeper, more institutional green */
+      --primary-light: #0a5c3e;
+      --accent: #d4af37; /* Metallic Gold for prestige */
+      --dark: #050c09;
+      --card-bg: #ffffff;
+      --text-main: #1a1a1a;
+      --text-muted: #5c6d64;
+      --border: #e2e8f0;
+      --input-bg: #f8fafc;
+      --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: var(--text-main);
+    }
+
+    /* Professional Subtle Background */
+    .bg-layer {
+      position: fixed; inset: 0; z-index: 0;
+      background: 
+        radial-gradient(circle at 0% 0%, rgba(10, 92, 62, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 100% 100%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+        #0b1410;
+    }
+
+    .bg-pattern {
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230a5c3e' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .login-wrapper {
+      position: relative; z-index: 10;
+      width: 100%; max-width: 440px;
+      padding: 20px;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+    .login-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 50px 40px;
+      box-shadow: var(--shadow);
+      border-top: 5px solid var(--primary);
+    }
+
+    /* ── LOGO SECTION ── */
+    .logo-section { text-align: center; margin-bottom: 40px; }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 90px; height: 90px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      margin-bottom: 20px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .logo-badge:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .logo-badge .fallback-icon { font-size: 32px; color: var(--primary); }
+    
+    .logo-badge .org-logo {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      padding: 12px;
+      display: none;
+    }
+
+    .upload-overlay {
+      position: absolute; inset: 0;
+      background: rgba(6, 65, 43, 0.9);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: 0.2s;
+    }
+    .logo-badge:hover .upload-overlay { opacity: 1; }
+    .upload-overlay i { color: #fff; font-size: 20px; }
+
+    #logoInput { display: none; }
+
+    .brand-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px; color: var(--primary);
+      margin-bottom: 6px; letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 2px;
+    }
+
+    /* ── FORM ELEMENTS ── */
+    .form-group { margin-bottom: 24px; position: relative; }
+
+    .form-label {
+      font-size: 13px; font-weight: 600; color: var(--text-main);
+      margin-bottom: 8px; display: block;
+    }
+
+    .input-container { position: relative; }
+
+    .input-icon {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); font-size: 16px;
+    }
+
+    .form-control {
+      width: 100%; padding: 14px 16px 14px 48px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'Inter', sans-serif; font-size: 15px;
+      background: var(--input-bg); transition: all 0.2s;
+      outline: none;
+    }
+
+    .form-control:focus {
+      background: #fff; border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(6, 65, 43, 0.08);
+    }
+
+    .toggle-pw {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px;
+    }
+
+    .alert-error {
+      background: #fff5f5; border-left: 4px solid #c53030;
+      color: #9b2c2c; padding: 12px 16px; font-size: 14px;
+      border-radius: 4px; margin-bottom: 24px; display: none;
+      align-items: center; gap: 10px;
+    }
+
+    .btn-login {
+      width: 100%; padding: 16px;
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .btn-login:hover { background: #084d33; box-shadow: 0 4px 12px rgba(6, 65, 43, 0.2); }
+    
+    .spinner {
+      display: none; width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer-text {
+      text-align: center; font-size: 12px; color: var(--text-muted);
+      margin-top: 30px; line-height: 1.6;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 30px; right: 30px;
+      background: #1a1a1a; color: #fff; padding: 16px 24px;
+      border-radius: 8px; font-size: 14px; display: flex;
+      align-items: center; gap: 12px; transform: translateY(150%);
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    #toast.show { transform: translateY(0); }
+    #toast.success { border-bottom: 3px solid var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="bg-layer"></div>
+  <div class="bg-pattern"></div>
+
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="logo-section">
+        <div class="logo-badge" onclick="document.getElementById('logoInput').click()">
+          <i class="bi bi-shield-lock fallback-icon" id="fallbackIcon"></i>
+          <img class="org-logo" id="orgLogo" src="" alt="Organization Logo"/>
+          <div class="upload-overlay">
+            <i class="bi bi-pencil-square"></i>
+          </div>
+        </div>
+        <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(this)"/>
+        
+        <h1 class="brand-name">Digital Records System</h1>
+        <p class="brand-sub">Integrity Watch Liberia</p>
+      </div>
+
+      <div class="alert-error" id="alertError">
+        <i class="bi bi-shield-exclamation"></i>
+        <span id="alertMsg">Authentication failed</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Corporate Email</label>
+        <div class="input-container">
+          <i class="bi bi-envelope input-icon"></i>
+          <input type="email" id="email" class="form-control" placeholder="name@iwl.org"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Security Password</label>
+        <div class="input-container">
+          <i class="bi bi-key input-icon"></i>
+          <input type="password" id="password" class="form-control" placeholder="••••••••"/>
+          <button class="toggle-pw" onclick="togglePw()" type="button">
+            <i class="bi bi-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-login" id="loginBtn" onclick="handleLogin()">
+        <span id="btnText">Secure Sign In</span>
+        <div class="spinner" id="spinner"></div>
+      </button>
+
+      <div class="footer-text">
+        © 2026 Integrity Watch Liberia<br>
+        <span style="opacity: 0.7;">Authorized Personnel Only • Encryption Active</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"><i class="bi bi-check2-circle"></i><span id="toastMsg"></span></div>
+
+  <script>
+    // Functions remain unchanged as requested, keeping logic intact
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('iwl_org_logo');
+      if (saved) {
+        document.getElementById('orgLogo').src = saved;
+        document.getElementById('orgLogo').style.display = 'block';
+        document.getElementById('fallbackIcon').style.display = 'none';
+      }
+    });
+
+    function handleLogoUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('orgLogo');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById('fallbackIcon').style.display = 'none';
+        localStorage.setItem('iwl_org_logo', e.target.result);
+        showToast('Brand identity updated successfully', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function togglePw() {
+      const pw = document.getElementById('password');
+      const icon = document.getElementById('eyeIcon');
+      if (pw.type === 'password') {
+        pw.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+      } else {
+        pw.type = 'password';
+        icon.className = 'bi bi-eye';
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.className = `show ${type}`;
+      document.getElementById('toastMsg').textContent = msg;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('btnText');
+      const spinner = document.getElementById('spinner');
+      const alertError = document.getElementById('alertError');
+
+      if (!email || !password) {
+        document.getElementById('alertMsg').textContent = 'All fields are required for entry.';
+        alertError.style.display = 'flex';
+        return;
+      }
+
+      btnText.style.display = 'none';
+      spinner.style.display = 'block';
+      btn.disabled = true;
+      alertError.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('iwl_token', data.token);
+          localStorage.setItem('iwl_user', JSON.stringify(data.user));
+          showToast('Access Granted. Redirecting...');
+          setTimeout(() => window.location.href = '/dashboard', 1800);
+        } else {
+          document.getElementById('alertMsg').textContent = data.message || 'Invalid credentials';
+          alertError.style.display = 'flex';
+          btnText.style.display = 'block';
+          spinner.style.display = 'none';
+          btn.disabled = false;
+        }
+      } catch (err) {
+        document.getElementById('alertMsg').textContent = 'Network error. Verify connection.';
+        alertError.style.display = 'flex';
+        btnText.style.display = 'block';
+        spinner.style.display = 'none';
+        btn.disabled = false;
+      }
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+    if (localStorage.getItem('iwl_token')) window.location.href = '/dashboard';
+  </script>
+</body>
+</html>
